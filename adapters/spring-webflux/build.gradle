@@ -54,6 +54,7 @@ dependencies {
 
     testImplementation platform('org.junit:junit-bom:6.1.3')
     testImplementation platform("org.springframework.boot:spring-boot-dependencies:${springBootVersion}")
+    testImplementation platform('io.netty:netty-bom:4.2.22.Final')
     testImplementation platform("org.springframework.ai:spring-ai-bom:${springAiVersion}")
     testImplementation platform("io.modelcontextprotocol.sdk:mcp-bom:${mcpJavaSdkVersion}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
