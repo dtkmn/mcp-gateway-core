@@ -48,13 +48,18 @@ jobs:
         with:
           java-version: "25"
           distribution: "temurin"
-          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          validate-wrappers: false # The earlier check also requires a wrapper to exist.
 
       - name: Import release GPG key
         env:
           GATEWAY_CORE_RELEASE_GPG_PRIVATE_KEY_B64: ${{ secrets.GATEWAY_CORE_RELEASE_GPG_PRIVATE_KEY_B64 }}
         run: |
           set -euo pipefail
+          umask 077
           if [ -z "${GATEWAY_CORE_RELEASE_GPG_PRIVATE_KEY_B64}" ]; then
             echo "GATEWAY_CORE_RELEASE_GPG_PRIVATE_KEY_B64 is required." >&2
             exit 1
@@ -64,7 +69,9 @@ jobs:
           chmod 700 "$release_gpg_home"
           echo "GATEWAY_CORE_RELEASE_GPG_HOME=$release_gpg_home" >> "$GITHUB_ENV"
           key_file="${RUNNER_TEMP}/gateway-core-release-key.asc"
+          trap 'rm -f "$key_file"' EXIT
           printf '%s' "$GATEWAY_CORE_RELEASE_GPG_PRIVATE_KEY_B64" | base64 --decode > "$key_file"
+          chmod 600 "$key_file"
           gpg --batch --homedir "$release_gpg_home" --import "$key_file"
           rm -f "$key_file"
 
@@ -74,12 +81,13 @@ jobs:
           CENTRAL_PORTAL_PASSWORD: ${{ secrets.CENTRAL_PORTAL_PASSWORD }}
           CENTRAL_UPLOAD_CONFIRMATION: ${{ inputs.upload_confirmation }}
           CENTRAL_PUBLISHING_TYPE: USER_MANAGED
+          EXECUTE_UPLOAD: ${{ inputs.execute_upload }}
           GATEWAY_CORE_RELEASE_GPG_FINGERPRINT: ${{ secrets.GATEWAY_CORE_RELEASE_GPG_FINGERPRINT }}
           GATEWAY_CORE_RELEASE_GPG_PASSPHRASE: ${{ secrets.GATEWAY_CORE_RELEASE_GPG_PASSPHRASE }}
         run: |
           set -euo pipefail
           args=()
-          if [ "${{ inputs.execute_upload }}" = "true" ]; then
+          if [ "${EXECUTE_UPLOAD}" = "true" ]; then
             args+=(--execute-upload)
           fi
           ./bin/gateway-public-preview-central-validation-upload.sh "${args[@]}"
@@ -97,3 +105,11 @@ jobs:
             build/gateway-public-preview-central-validation-upload/deployment-status.json
             build/gateway-public-preview-central-validation-upload/deployment-status-error.txt
             build/gateway-public-preview-central-validation-upload/deployment-upload-response.txt
+
+      - name: Clean up release GPG home
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -n "${GATEWAY_CORE_RELEASE_GPG_HOME:-}" ]; then
+            rm -rf "${GATEWAY_CORE_RELEASE_GPG_HOME}"
+          fi
