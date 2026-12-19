@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.core.io.buffer.DataBuffers;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -476,7 +477,7 @@ class McpGatewayWebFluxAdapterRejectionObserverTest {
                     buffer.read(bytes);
                     downstreamBody.set(bytes);
                 } finally {
-                    DataBufferUtils.release(buffer);
+                    DataBuffers.release(buffer);
                 }
             }).then(exchange.getResponse().setComplete());
         }

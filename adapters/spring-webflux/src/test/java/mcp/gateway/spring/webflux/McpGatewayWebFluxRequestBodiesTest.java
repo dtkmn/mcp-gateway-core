@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.core.io.buffer.DataBuffers;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
@@ -34,7 +35,7 @@ class McpGatewayWebFluxRequestBodiesTest {
                         buffer.read(bytes);
                         assertEquals("replayed", new String(bytes, StandardCharsets.UTF_8));
                     } finally {
-                        DataBufferUtils.release(buffer);
+                        DataBuffers.release(buffer);
                     }
                 })
                 .verifyComplete();

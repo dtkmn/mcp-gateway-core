@@ -20,6 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.core.io.buffer.DataBuffers;
 import org.springframework.core.io.buffer.DefaultDataBufferFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -620,7 +621,7 @@ class McpGatewayWebFluxToolRegistryTest {
                                 buffer.read(bytes);
                                 downstreamBody.set(bytes);
                             } finally {
-                                DataBufferUtils.release(buffer);
+                                DataBuffers.release(buffer);
                             }
                         })
                         .then(exchange.getResponse().setComplete());

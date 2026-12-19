@@ -3,6 +3,7 @@ package mcp.gateway.spring.webflux;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.core.io.buffer.DataBufferFactory;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.core.io.buffer.DataBuffers;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.http.server.reactive.ServerHttpRequestDecorator;
@@ -28,7 +29,7 @@ final class McpGatewayWebFluxRequestBodies {
                         dataBuffer.read(bodyBytes);
                         return bodyBytes;
                     } finally {
-                        DataBufferUtils.release(dataBuffer);
+                        DataBuffers.release(dataBuffer);
                     }
                 });
     }

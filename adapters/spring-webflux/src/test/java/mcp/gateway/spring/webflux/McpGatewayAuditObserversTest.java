@@ -22,6 +22,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.core.io.buffer.DataBuffers;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
@@ -449,7 +450,7 @@ class McpGatewayAuditObserversTest {
                                 buffer.read(body);
                                 downstreamBody.set(new String(body, StandardCharsets.UTF_8));
                             } finally {
-                                DataBufferUtils.release(buffer);
+                                DataBuffers.release(buffer);
                             }
                         })
                         .then(exchange.getResponse().setComplete());
