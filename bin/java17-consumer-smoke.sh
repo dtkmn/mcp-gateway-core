@@ -171,6 +171,7 @@ import mcp.gateway.spring.webflux.McpGatewayAuthorizationMode;
 import mcp.gateway.spring.webflux.McpGatewayAuditObservers;
 import mcp.gateway.spring.webflux.McpGatewayWebFluxGovernanceFilter;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.core.io.buffer.DataBuffers;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -280,7 +281,7 @@ public final class WebFluxSmoke {
                 .doOnNext(buffer -> {
                     byte[] bytes = new byte[buffer.readableByteCount()];
                     buffer.read(bytes);
-                    DataBufferUtils.release(buffer);
+                    DataBuffers.release(buffer);
                     downstreamBody.set(new String(bytes, StandardCharsets.UTF_8));
                 })
                 .then();

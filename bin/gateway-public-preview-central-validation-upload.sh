@@ -104,8 +104,20 @@ print(urllib.parse.quote(sys.argv[1], safe=""))
 PY
 }
 
+file_uri() {
+  python3 - "$1" <<'PY'
+import pathlib
+import sys
+print(pathlib.Path(sys.argv[1]).resolve().as_uri())
+PY
+}
+
+CURL_CONNECT_TIMEOUT_SECONDS=15
+CURL_MAX_TIME_SECONDS=30
+CURL_UPLOAD_MAX_TIME_SECONDS=300
 CENTRAL_API_BASE_URL_NORMALIZED=""
 gpg_base_args=()
+gpg_stderr_file=""
 central_curl_config=""
 central_portal_username=""
 central_portal_password=""
@@ -117,6 +129,9 @@ gateway_core_release_gpg_passphrase=""
 cleanup_sensitive_files() {
   if [ -n "${central_curl_config:-}" ]; then
     rm -f "$central_curl_config"
+  fi
+  if [ -n "${gpg_stderr_file:-}" ]; then
+    rm -f "$gpg_stderr_file"
   fi
 }
 
@@ -211,6 +226,8 @@ sign_artifact() {
   local artifact="$1"
   local signature="${artifact}.asc"
   local sign_args=("${gpg_base_args[@]}")
+  local sign_status=0
+  local gpg_detail=""
   rm -f "$signature"
 
   if [ -n "$gateway_core_release_gpg_passphrase" ]; then
@@ -218,13 +235,27 @@ sign_artifact() {
   fi
   sign_args+=(--local-user "$gateway_core_release_gpg_fingerprint" --armor --detach-sign --output "$signature" "$artifact")
 
+  gpg_stderr_file="$(mktemp "${TMPDIR:-/tmp}/mgc-gpg-stderr.XXXXXX")"
+  chmod 600 "$gpg_stderr_file"
+
   if [ -n "$gateway_core_release_gpg_passphrase" ]; then
-    printf '%s' "$gateway_core_release_gpg_passphrase" | gpg "${sign_args[@]}" >/dev/null 2>&1 \
-      || fail "release GPG key could not sign artifact: $(basename "$artifact")"
+    printf '%s' "$gateway_core_release_gpg_passphrase" | gpg "${sign_args[@]}" >/dev/null 2>"$gpg_stderr_file" || sign_status=$?
   else
-    gpg "${sign_args[@]}" >/dev/null 2>&1 \
-      || fail "release GPG key could not sign artifact: $(basename "$artifact")"
+    gpg "${sign_args[@]}" >/dev/null 2>"$gpg_stderr_file" || sign_status=$?
   fi
+
+  if [ "$sign_status" -ne 0 ]; then
+    gpg_detail="$(tr -d '\r' < "$gpg_stderr_file" | tail -n 5 | paste -sd '; ' - || true)"
+    rm -f "$gpg_stderr_file"
+    gpg_stderr_file=""
+    if [ -n "$gpg_detail" ]; then
+      fail "release GPG key could not sign artifact: $(basename "$artifact") (gpg exit ${sign_status}: ${gpg_detail})"
+    fi
+    fail "release GPG key could not sign artifact: $(basename "$artifact") (gpg exit ${sign_status})"
+  fi
+
+  rm -f "$gpg_stderr_file"
+  gpg_stderr_file=""
 }
 
 verify_signature() {
@@ -396,6 +427,8 @@ ensure_version_is_unpublished() {
     pom_url="https://repo1.maven.org/maven2/io/github/dtkmn/${artifact_id}/${version}/${artifact_id}-${version}.pom"
     status="$(
       curl --silent --show-error --location --head \
+        --connect-timeout "$CURL_CONNECT_TIMEOUT_SECONDS" \
+        --max-time "$CURL_MAX_TIME_SECONDS" \
         --output /dev/null \
         --write-out '%{http_code}' \
         "$pom_url"
@@ -444,6 +477,8 @@ upload_user_managed_deployment() {
   printf 'header = "Authorization: Bearer %s"\n' "$token" > "$curl_config"
   deployment_response="$output_dir/deployment-upload-response.txt"
   curl --silent --show-error --fail-with-body \
+    --connect-timeout "$CURL_CONNECT_TIMEOUT_SECONDS" \
+    --max-time "$CURL_UPLOAD_MAX_TIME_SECONDS" \
     --request POST \
     --config "$curl_config" \
     --form "bundle=@${bundle};type=application/octet-stream" \
@@ -461,6 +496,8 @@ upload_user_managed_deployment() {
   status_delay=5
   for status_attempt in 1 2 3 4 5; do
     if curl --silent --show-error --fail-with-body \
+      --connect-timeout "$CURL_CONNECT_TIMEOUT_SECONDS" \
+      --max-time "$CURL_MAX_TIME_SECONDS" \
       --request POST \
       --config "$curl_config" \
       --output "$status_response" \
@@ -482,6 +519,9 @@ upload_user_managed_deployment() {
 EOF
   rm -f "$curl_config"
   central_curl_config=""
+  if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+    echo "::warning::Central accepted deployment ${deployment_id}, but immediate status lookup was unavailable after retries. Review the USER_MANAGED deployment in the Central Portal."
+  fi
   echo "Central upload returned deployment id ${deployment_id}, but immediate status lookup was unavailable after retries." >&2
   echo "Status lookup stderr is saved to $status_error." >&2
 }
@@ -533,18 +573,17 @@ case "$version" in
     ;;
 esac
 
-if [ "$execute_upload" = "true" ]; then
-  ensure_version_is_unpublished "$version"
-fi
+ensure_version_is_unpublished "$version"
 
 java17_home="$(resolve_java17_home)"
 
 configure_gpg
 
+staging_repo_uri="$(file_uri "$ROOT_DIR/build/staging-repository")"
 ./gradlew verifyGatewayDevelopment \
   -PgatewayCoreGroup="io.github.dtkmn" \
   -PgatewayCoreVersion="$version" \
-  -PgatewayCorePublicationRepositoryUrl="file://$(pwd)/build/staging-repository" \
+  -PgatewayCorePublicationRepositoryUrl="$staging_repo_uri" \
   --no-daemon --stacktrace --warning-mode fail
 
 GATEWAY_CORE_STAGING_REPOSITORY="$ROOT_DIR/build/staging-repository" \
