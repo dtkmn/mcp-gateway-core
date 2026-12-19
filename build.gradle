@@ -5,9 +5,7 @@ plugins {
 group = providers.gradleProperty('gatewayCoreGroup')
         .orElse('io.github.dtkmn')
         .get()
-version = providers.gradleProperty('gatewayCoreVersion')
-        .orElse('0.7.0')
-        .get()
+version = providers.gradleProperty('gatewayCoreVersion').get()
 
 tasks.register('test') {
     group = 'verification'
