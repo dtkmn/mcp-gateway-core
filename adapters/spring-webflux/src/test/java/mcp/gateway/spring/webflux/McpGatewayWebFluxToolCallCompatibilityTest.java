@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.core.io.buffer.DataBuffers;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -226,7 +227,7 @@ class McpGatewayWebFluxToolCallCompatibilityTest {
                                 buffer.read(bytes);
                                 downstreamBody.set(bytes);
                             } finally {
-                                DataBufferUtils.release(buffer);
+                                DataBuffers.release(buffer);
                             }
                         })
                         .then(exchange.getResponse().setComplete());

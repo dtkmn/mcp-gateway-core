@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.core.io.buffer.DataBuffers;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -295,7 +296,7 @@ class McpGatewayWebFluxContextResolverContractTest {
                     .doOnNext(buffer -> {
                         byte[] bytes = new byte[buffer.readableByteCount()];
                         buffer.read(bytes);
-                        DataBufferUtils.release(buffer);
+                        DataBuffers.release(buffer);
                         downstreamBody.set(bytes);
                     })
                     .then(exchange.getResponse().setComplete());

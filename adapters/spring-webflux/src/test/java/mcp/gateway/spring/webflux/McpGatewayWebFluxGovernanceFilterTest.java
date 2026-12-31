@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.io.buffer.DefaultDataBufferFactory;
 import org.springframework.core.io.buffer.DataBufferLimitException;
 import org.springframework.core.io.buffer.DataBufferUtils;
+import org.springframework.core.io.buffer.DataBuffers;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -859,7 +860,7 @@ class McpGatewayWebFluxGovernanceFilterTest {
                         .doOnNext(buffer -> {
                             byte[] bytes = new byte[buffer.readableByteCount()];
                             buffer.read(bytes);
-                            DataBufferUtils.release(buffer);
+                            DataBuffers.release(buffer);
                             downstreamBody.set(new String(bytes, StandardCharsets.UTF_8));
                         })
                         .then();
@@ -926,7 +927,7 @@ class McpGatewayWebFluxGovernanceFilterTest {
                     .doOnNext(buffer -> {
                         byte[] bytes = new byte[buffer.readableByteCount()];
                         buffer.read(bytes);
-                        DataBufferUtils.release(buffer);
+                        DataBuffers.release(buffer);
                         downstreamBody.set(bytes);
                     })
                     .then();
@@ -1398,7 +1399,7 @@ class McpGatewayWebFluxGovernanceFilterTest {
                 .doOnNext(buffer -> {
                     byte[] bytes = new byte[buffer.readableByteCount()];
                     buffer.read(bytes);
-                    DataBufferUtils.release(buffer);
+                    DataBuffers.release(buffer);
                     downstreamBody.set(new String(bytes, StandardCharsets.UTF_8));
                 })
                 .then();
