@@ -43,7 +43,7 @@ metadata snapshots, adapter diagnostics, and an audit-observer bridge.
 | Need | Start Here |
 | --- | --- |
 | Wire the library into an MCP server | [Getting started](guides/getting-started/) |
-| Trace a working Spring AI/WebFlux consumer | [Integration reference](reference/zap-integration/) |
+| Trace a working Spring AI/WebFlux consumer | [Integration reference](reference/zap-integration/) · [MCP ZAP Server v0.20.0 upgrade guide](https://danieltse.org/mcp-zap-server/releases/0.20.0/) |
 | Understand every field and enum value | [Contract reference](reference/contract-reference/) |
 | See package ownership boundaries | [Module map](reference/modules/) |
 | Check compatibility promises and non-promises | [Compatibility](reference/compatibility/) |

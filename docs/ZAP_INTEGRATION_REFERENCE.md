@@ -6,9 +6,14 @@ server. Start with [Getting Started](https://danieltse.org/mcp-gateway-core/guid
 for the APIs and minimal wiring. This optional reference shows how one consumer
 connects them and verifies permission enforcement through MCP transport.
 
-This reference uses released [ZAP `v0.19.0`](https://github.com/dtkmn/mcp-zap-server/releases/tag/v0.19.0),
-source commit `03da54b2c3e9880fd93dd104dfc33f45d770c037`. That release consumes
-published Core and WebFlux adapter `0.11.1` artifacts from Maven Central.
+The examples use the published [MCP ZAP Server v0.19.0](https://github.com/dtkmn/mcp-zap-server/releases/tag/v0.19.0)
+at commit `03da54b2c3e9880fd93dd104dfc33f45d770c037`. That release uses
+Gateway Core and the WebFlux adapter at `0.11.1`.
+
+If you plan to upgrade, the [MCP ZAP Server v0.20.0 upgrade guide](https://danieltse.org/mcp-zap-server/releases/0.20.0/)
+covers the move to Gateway `0.12.0`. For custom builds, keep `spring-core`
+and `spring-webflux` on the same Spring Framework version, 7.1 or later.
+
 Build ZAP with JDK 25 and its Gradle wrapper; the Gateway libraries themselves
 target Java 17. No Core source checkout, local artifact publication or running
 ZAP engine is required for the exercises below. See ZAP's
