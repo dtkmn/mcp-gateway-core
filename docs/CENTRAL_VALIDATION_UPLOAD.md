@@ -7,8 +7,9 @@ artifacts to Sonatype Central as one `USER_MANAGED` deployment:
 - `io.github.dtkmn:mcp-gateway-spring-webflux`
 
 The workflow groups both libraries in one deployment named
-`io.github.dtkmn:mcp-gateway-public-preview:<version>` for validation.
-Applications use the two Maven coordinates above.
+`io.github.dtkmn:mcp-gateway:<version>` for validation. The name identifies
+the deployment in the Central Portal. Applications use the Maven coordinates
+above.
 Publishing requires a separate manual action in the Central Portal.
 
 `0.12.0` is the latest published version, and public dependency examples use it.
@@ -168,19 +169,21 @@ staged artifacts, signs those artifacts, creates a
 closed-world Central bundle, and verifies checksums and detached signatures
 from the extracted ZIP payload.
 
-The dry run prints a confirmation token like:
+The workflow archives the verified `mcp-gateway-<version>-bundle.zip` file.
+The dry run prints a confirmation token in this format.
 
 ```text
-upload:io.github.dtkmn:mcp-gateway-public-preview:<version>:USER_MANAGED
+upload:io.github.dtkmn:mcp-gateway:<version>:USER_MANAGED
 ```
 
-Record the workflow's source SHA and exact confirmation token. The token encodes
-the coordinates, version, and publishing type; it does **not** attest to a
-source SHA or bundle digest and may be identical across different runs. No
-Central API upload is made in this mode, and no publication is possible. If
-`main` changes after this run, the dry-run evidence is stale: rerun from the new
-head, verify that head independently, and submit the token printed by that run
-even when its text is unchanged.
+Record the workflow's source SHA and exact confirmation token. The token
+includes the versioned deployment name and publishing type. Tokens with a
+previous deployment name are rejected. The token can be identical across
+runs because it does not include the source SHA or bundle digest.
+
+The dry run never uploads or publishes to Central. If `main` changes, repeat
+the dry run from the new head, verify that commit independently and use the
+token from the new run even if its text is unchanged.
 
 ## Validation Upload
 

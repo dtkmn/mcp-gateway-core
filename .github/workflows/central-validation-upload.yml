@@ -76,6 +76,7 @@ jobs:
           rm -f "$key_file"
 
       - name: Run guarded Central validation upload path
+        id: validation
         env:
           CENTRAL_PORTAL_USERNAME: ${{ secrets.CENTRAL_PORTAL_USERNAME }}
           CENTRAL_PORTAL_PASSWORD: ${{ secrets.CENTRAL_PORTAL_PASSWORD }}
@@ -100,7 +101,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
           path: |
-            build/gateway-public-preview-central-validation-upload/mcp-gateway-public-preview-*-central-validation-bundle.zip
+            ${{ steps.validation.outputs.bundle_path }}
             build/gateway-public-preview-central-validation-upload/deployment-id.txt
             build/gateway-public-preview-central-validation-upload/deployment-status.json
             build/gateway-public-preview-central-validation-upload/deployment-status-error.txt

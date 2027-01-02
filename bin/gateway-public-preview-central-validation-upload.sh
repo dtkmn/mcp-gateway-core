@@ -448,12 +448,12 @@ ensure_version_is_unpublished() {
 }
 
 upload_user_managed_deployment() {
-  local version="$1"
+  local deployment_name="$1"
   local bundle="$2"
   local output_dir="$3"
   local api_base
   local curl_config
-  local deployment_name
+  local encoded_name
   local token
   local upload_url
   local deployment_id
@@ -466,9 +466,9 @@ upload_user_managed_deployment() {
   validate_central_api_base_url
   api_base="$CENTRAL_API_BASE_URL_NORMALIZED"
 
-  deployment_name="$(urlencode "io.github.dtkmn:mcp-gateway-public-preview:${version}")"
+  encoded_name="$(urlencode "$deployment_name")"
   token="$(printf '%s:%s' "$central_portal_username" "$central_portal_password" | base64 | tr -d '\n')"
-  upload_url="${api_base%/}/api/v1/publisher/upload?publishingType=USER_MANAGED&name=${deployment_name}"
+  upload_url="${api_base%/}/api/v1/publisher/upload?publishingType=USER_MANAGED&name=${encoded_name}"
 
   mkdir -p "$output_dir"
   curl_config="$(mktemp "${TMPDIR:-/tmp}/mgc-central-curl.XXXXXX")"
@@ -529,6 +529,7 @@ EOF
 main() {
   local execute_upload=false
   local java17_home
+  local deployment_name
 
   cd "$ROOT_DIR"
   trap cleanup_sensitive_files EXIT
@@ -592,22 +593,28 @@ GATEWAY_CORE_STAGING_REPOSITORY="$ROOT_DIR/build/staging-repository" \
 
 work_root="build/gateway-public-preview-central-validation-upload"
 release_root="$work_root/publication"
-bundle="$work_root/mcp-gateway-public-preview-${version}-central-validation-bundle.zip"
+bundle="$work_root/mcp-gateway-${version}-bundle.zip"
 verification_root="$work_root/verification"
-confirmation_token="upload:io.github.dtkmn:mcp-gateway-public-preview:${version}:USER_MANAGED"
+deployment_name="io.github.dtkmn:mcp-gateway:${version}"
+confirmation_token="upload:${deployment_name}:USER_MANAGED"
 
 copy_publication_for_release_signing "$version" "$release_root"
 sign_release_publication "$version" "$release_root"
 create_bundle "$release_root" "$bundle"
 verify_release_bundle "$version" "$bundle" "$verification_root"
 
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  printf 'bundle_path=%s\n' "$bundle" >> "$GITHUB_OUTPUT"
+fi
+
 if [ "$execute_upload" = "true" ]; then
   require_upload_env "$confirmation_token"
   ensure_version_is_unpublished "$version"
-  upload_user_managed_deployment "$version" "$bundle" "$work_root"
+  upload_user_managed_deployment "$deployment_name" "$bundle" "$work_root"
   deployment_id="$(cat "$work_root/deployment-id.txt")"
   cat <<EOF
 MCP Gateway public-preview Central validation upload submitted.
+- Deployment name: ${deployment_name}
 - Components:
   - io.github.dtkmn:mcp-gateway-core:${version}
   - io.github.dtkmn:mcp-gateway-spring-webflux:${version}
@@ -620,6 +627,7 @@ EOF
 else
   cat <<EOF
 MCP Gateway public-preview Central validation upload dry run passed.
+- Deployment name: ${deployment_name}
 - Components:
   - io.github.dtkmn:mcp-gateway-core:${version}
   - io.github.dtkmn:mcp-gateway-spring-webflux:${version}
