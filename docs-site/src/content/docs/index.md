@@ -32,6 +32,9 @@ Spring Security Core, and Jackson Databind in the optional adapter. Both
 libraries retain Java 17 support and their existing public APIs. Core remains
 JDK-only.
 
+If you build from source, check the [0.12.0 candidate upgrade notes](maintainers/release-notes/#0120)
+before using the WebFlux adapter with a host that manages Spring versions.
+
 The adapter checks tool availability before permissions when the host supplies
 its active-tool registry. The core's combined rate-limit decision and retry-delay
 result, `TokenBucketRateLimiter.attempt`, is available since `0.10.0`.
