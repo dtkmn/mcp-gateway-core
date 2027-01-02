@@ -35,7 +35,7 @@ const pages = [
     source: 'docs/COMPATIBILITY.md',
     target: 'reference/compatibility.md',
     title: 'Compatibility',
-    description: 'Public-preview compatibility promises and non-promises.',
+    description: 'Public Java APIs, compatibility limits and upgrade guidance.',
   },
   {
     source: 'docs/ROADMAP.md',
@@ -59,7 +59,7 @@ const pages = [
     source: 'docs/RELEASE_NOTES.md',
     target: 'maintainers/release-notes.md',
     title: 'Release Notes',
-    description: 'Public-preview release history and migration notes.',
+    description: 'Release history and migration notes for both Gateway libraries.',
   },
   {
     source: 'docs/CENTRAL_VALIDATION_UPLOAD.md',

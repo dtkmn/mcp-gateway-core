@@ -2,10 +2,13 @@
 
 ## 0.12.0
 
-Released on 2027-01-02. [MCP Gateway Core](https://repo.maven.apache.org/maven2/io/github/dtkmn/mcp-gateway-core/0.12.0/)
+[MCP Gateway Core](https://repo.maven.apache.org/maven2/io/github/dtkmn/mcp-gateway-core/0.12.0/)
 and the [Spring WebFlux adapter](https://repo.maven.apache.org/maven2/io/github/dtkmn/mcp-gateway-spring-webflux/0.12.0/)
-are available on Maven Central. Both libraries remain in public preview and
-retain Java 17 support and the public APIs from `0.11.1`.
+were released on 2027-01-02.
+
+Both libraries are available on Maven Central. This release preserves the
+existing public APIs and Java 17 support. Future minor releases may introduce
+breaking changes.
 
 **The WebFlux adapter now requires Spring Framework 7.1 or later.** The
 adapter uses [`DataBuffers.release`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/core/io/buffer/DataBuffers.html)

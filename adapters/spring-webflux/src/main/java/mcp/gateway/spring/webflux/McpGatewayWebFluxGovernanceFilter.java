@@ -352,10 +352,9 @@ public final class McpGatewayWebFluxGovernanceFilter implements WebFilter, Order
     /**
      * Creates a filter with default scope extraction and no-op observations.
      * <p>
-     * This constructor preserves the public-preview default behavior: Spring
-     * Security {@code SCOPE_} authorities are used as granted scopes, correlation
-     * IDs come from {@code X-Correlation-Id} with request-id fallback, and all
-     * observers are no-ops.
+     * The filter uses Spring Security {@code SCOPE_} authorities as granted
+     * scopes. It reads the correlation ID from {@code X-Correlation-Id} and
+     * falls back to the request ID. All observers are no-ops.
      *
      * @param jsonMapper JSON mapper used for parsing and rejection responses
      * @param properties WebFlux adapter properties

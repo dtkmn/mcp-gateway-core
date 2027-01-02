@@ -2,11 +2,11 @@
 
 ## Supported Versions
 
-`mcp-gateway-core` and `mcp-gateway-spring-webflux` are public preview.
 `0.12.0` is the latest published release and the only line expected to receive
-security fixes.
+security fixes. This applies to both `mcp-gateway-core` and
+`mcp-gateway-spring-webflux`.
 
-Older public-preview versions may be replaced instead of patched if the safest
+Older versions may be replaced instead of patched if the safest
 fix requires changing a contract.
 
 ## Reporting A Vulnerability
