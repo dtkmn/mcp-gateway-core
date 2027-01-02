@@ -2,9 +2,10 @@
 
 ## 0.12.0
 
-**Unpublished candidate.** Both libraries remain in public preview. Use
-`0.11.1` for Maven Central installations until both `0.12.0` artifacts are
-available.
+Released on 2027-01-02. [MCP Gateway Core](https://repo.maven.apache.org/maven2/io/github/dtkmn/mcp-gateway-core/0.12.0/)
+and the [Spring WebFlux adapter](https://repo.maven.apache.org/maven2/io/github/dtkmn/mcp-gateway-spring-webflux/0.12.0/)
+are available on Maven Central. Both libraries remain in public preview and
+retain Java 17 support and the public APIs from `0.11.1`.
 
 **The WebFlux adapter now requires Spring Framework 7.1 or later.** The
 adapter uses [`DataBuffers.release`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/core/io/buffer/DataBuffers.html)
@@ -20,11 +21,10 @@ request because that version lacks `DataBuffers`.
   Your application still controls any Spring Boot, Spring AI and MCP Java
   SDK dependencies. The adapter does not bring them in at runtime.
 
-Both libraries retain their Java 17 target and the public APIs from
-`0.11.1`. No changes to tool registration, authorization callbacks or
-audit event handling are required.
+You can keep your existing tool registration, authorization callbacks and
+audit event handling.
 
-| Adapter dependency | 0.11.1 | 0.12.0 candidate |
+| Adapter dependency | 0.11.1 | 0.12.0 |
 | --- | --- | --- |
 | `io.github.dtkmn:mcp-gateway-core` | `0.11.1` | `0.12.0` |
 | `org.springframework:spring-webflux` | `7.0.10` | `7.1.1` |
@@ -33,10 +33,10 @@ audit event handling are required.
 
 ### Upgrading from 0.11.1
 
-1. If your WebFlux application must stay on Spring Framework 7.0.x, keep
-   the `0.11.1` adapter. Otherwise, once `0.12.0` is published, update the
-   Gateway artifact you use. If you declare both libraries directly, select
-   the same version for both.
+1. Upgrade the Gateway libraries you use to `0.12.0` together. If your WebFlux
+   application must stay on Spring Framework 7.0.x, keep the `0.11.1` adapter
+   until you can upgrade Spring. Only `0.12.0` is currently supported for
+   security fixes.
 2. For WebFlux, check the **resolved runtime classpath**, especially if your
    application imports a bill of materials (BOM). Keep Spring Core and
    WebFlux on the same Framework line and review Spring Security and Jackson

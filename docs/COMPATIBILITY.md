@@ -102,14 +102,17 @@ wiring.
 
 ### 0.12.0 WebFlux compatibility
 
-The `0.12.0` candidate retains the public Java API of `0.11.1`. The Java 17
-target is unchanged. The optional WebFlux adapter requires Spring Framework
-7.1 or later because its request-body reader uses `DataBuffers`. A host
-that pins Spring Core to 7.0.x can encounter a class loading error at runtime.
-Core-only applications have no Spring dependency.
+Both `0.12.0` libraries retain the public Java APIs of `0.11.1` and target
+Java 17. Core has no Spring dependency.
 
-Check the [adapter dependencies and upgrade steps](https://danieltse.org/mcp-gateway-core/maintainers/release-notes/#0120)
-against the versions your application resolves before switching.
+The optional WebFlux adapter requires Spring Framework 7.1 or later. Its
+request-body reader uses `DataBuffers.release`. If your application resolves
+`spring-core` to `7.0.x`, it can compile successfully but fail to load
+`DataBuffers` when the filter reads a request body.
+
+Follow the [upgrade steps](https://danieltse.org/mcp-gateway-core/maintainers/release-notes/#0120)
+to check that `spring-core` and `spring-webflux` resolve to the same Spring
+Framework version at runtime.
 
 ### 0.11.1 Changes
 

@@ -6,11 +6,13 @@ artifacts to Sonatype Central as one `USER_MANAGED` deployment:
 - `io.github.dtkmn:mcp-gateway-core`
 - `io.github.dtkmn:mcp-gateway-spring-webflux`
 
-It does not publish the deployment. Publishing must remain a deliberate manual
-Portal action until the release policy says otherwise.
+The workflow groups both libraries in one deployment named
+`io.github.dtkmn:mcp-gateway-public-preview:<version>` for validation.
+Applications use the two Maven coordinates above.
+Publishing requires a separate manual action in the Central Portal.
 
-`0.11.1` is the latest published version, and public dependency examples use it.
-See the [release notes](https://danieltse.org/mcp-gateway-core/maintainers/release-notes/)
+`0.12.0` is the latest published version, and public dependency examples use it.
+See the [release notes](https://danieltse.org/mcp-gateway-core/maintainers/release-notes/#0120)
 for its dependency changes and upgrade guidance.
 For future releases, update those examples only after both new coordinates have
 propagated through Maven Central and passed the post-publication checks below.

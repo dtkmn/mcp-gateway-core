@@ -19,11 +19,11 @@ Public preview means:
 Do not describe these artifacts as stable until this policy is updated and a
 stable release gate exists.
 
-`0.11.1` is the latest published public-preview version. It updates the
-WebFlux adapter's Spring and Jackson dependencies and retains the public APIs
-introduced in `0.11.0`. See the [release notes](https://danieltse.org/mcp-gateway-core/maintainers/release-notes/)
-for upgrade considerations. The core stays framework-neutral with no runtime
-dependencies.
+`0.12.0` is the latest published public-preview version. Both libraries retain
+Java 17 support and the public APIs from `0.11.1`. Core requires only the JDK.
+The optional WebFlux adapter now requires Spring Framework 7.1 or later.
+See the [upgrade notes](https://danieltse.org/mcp-gateway-core/maintainers/release-notes/#0120)
+before updating an application that manages its own Spring versions.
 
 ## Release Gates
 
@@ -114,21 +114,22 @@ Central.
 Once a version is published to Maven Central, the same coordinate and version
 must never be reused.
 
-The required release sequence is:
+Follow these steps in order.
 
-1. prepare the non-snapshot candidate on a review branch from `main`, then merge
-   it to `main` after required review and CI;
-2. run an independently approved `execute_upload=false` dry run and record its
-   exact source SHA and confirmation token;
-3. if `main` is unchanged, run an independently approved
-   `execute_upload=true` validation upload with that token;
-4. wait for `VALIDATED`, then require a separate explicit project-owner decision
-   before using Central Portal's manual publish action;
-5. after Central reports publication, verify both Maven coordinates and their
-   artifacts from a clean consumer;
-6. tag the exact uploaded source commit, create the GitHub Release, and finalize
-   public release notes and dependency examples;
-7. synchronize `dev` and advance it to the next `-SNAPSHOT` version.
+1. Prepare the non-snapshot candidate on a review branch from `main`, then merge
+   it to `main` after required review and CI.
+2. Run an independently approved `execute_upload=false` dry run and record its
+   exact source SHA and confirmation token.
+3. If `main` is unchanged, run an independently approved
+   `execute_upload=true` validation upload with that token.
+4. Wait for `VALIDATED`, then require a separate explicit project-owner decision
+   before using Central Portal's manual publish action.
+5. After Central reports publication, verify both Maven coordinates and their
+   artifacts from a clean consumer.
+6. Create an annotated tag on the exact uploaded source commit, then merge
+   the finalized release notes and dependency examples into `main`.
+7. Publish the GitHub Release from that tag and verify its source commit.
+8. Synchronize `dev` and advance it to the next `-SNAPSHOT` version.
 
 The detailed operator checklist is in
 the [Central validation upload guide](https://danieltse.org/mcp-gateway-core/maintainers/central-validation-upload/). No step may infer

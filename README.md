@@ -16,14 +16,14 @@ contracts.
 It is not a gateway runtime, router, scanner integration, UI, service mesh, or
 traffic-management data plane.
 
-Both public-preview artifacts are available from Maven Central at `0.11.1`.
-This patch updates the WebFlux adapter's dependencies and retains the Java 17
-target and public APIs. The APIs may still change in future minor releases.
-See the [release notes](docs/RELEASE_NOTES.md) for upgrade guidance.
+Both libraries are available from Maven Central at **`0.12.0`**. Core requires
+only Java 17 or later. The optional **WebFlux adapter now requires Spring
+Framework 7.1 or later**. If your application manages Spring versions, check
+the resolved `spring-core` version before upgrading.
 
-Building from source? The [0.12.0 candidate](docs/RELEASE_NOTES.md#0120)
-requires Spring Framework 7.1 or later for the WebFlux adapter. Core alone
-still requires only the JDK.
+Both libraries retain the public APIs from `0.11.1`. They remain in public
+preview, so future minor releases may change those APIs.
+See the [0.12.0 upgrade notes](docs/RELEASE_NOTES.md#0120).
 
 ## Positioning
 
@@ -213,25 +213,25 @@ staged repository, and exercises the current WebFlux filter path.
 
 ## Coordinates
 
-These are the current published `0.11.1` public-preview coordinates.
+Use the same version for both artifacts if you declare them together.
 
 Core coordinate:
 
 ```text
-io.github.dtkmn:mcp-gateway-core:0.11.1
+io.github.dtkmn:mcp-gateway-core:0.12.0
 ```
 
 Optional Spring WebFlux adapter coordinate:
 
 ```text
-io.github.dtkmn:mcp-gateway-spring-webflux:0.11.1
+io.github.dtkmn:mcp-gateway-spring-webflux:0.12.0
 ```
 
 Gradle:
 
 ```groovy
-implementation "io.github.dtkmn:mcp-gateway-core:0.11.1"
-implementation "io.github.dtkmn:mcp-gateway-spring-webflux:0.11.1" // optional
+implementation "io.github.dtkmn:mcp-gateway-core:0.12.0"
+implementation "io.github.dtkmn:mcp-gateway-spring-webflux:0.12.0" // optional
 ```
 
 Maven:
@@ -240,12 +240,12 @@ Maven:
 <dependency>
   <groupId>io.github.dtkmn</groupId>
   <artifactId>mcp-gateway-core</artifactId>
-  <version>0.11.1</version>
+  <version>0.12.0</version>
 </dependency>
 <dependency>
   <groupId>io.github.dtkmn</groupId>
   <artifactId>mcp-gateway-spring-webflux</artifactId>
-  <version>0.11.1</version>
+  <version>0.12.0</version>
 </dependency>
 ```
 
