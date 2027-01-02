@@ -100,6 +100,17 @@ behavior.
 The generic adapter does not gain a Spring AI dependency or perform ZAP Server
 wiring.
 
+### 0.12.0 WebFlux compatibility
+
+The `0.12.0` candidate retains the public Java API of `0.11.1`. The Java 17
+target is unchanged. The optional WebFlux adapter requires Spring Framework
+7.1 or later because its request-body reader uses `DataBuffers`. A host
+that pins Spring Core to 7.0.x can encounter a class loading error at runtime.
+Core-only applications have no Spring dependency.
+
+Check the [adapter dependencies and upgrade steps](https://danieltse.org/mcp-gateway-core/maintainers/release-notes/#0120)
+against the versions your application resolves before switching.
+
 ### 0.11.1 Changes
 
 Both libraries retain their Java 17 target and the public APIs from `0.11.0`.

@@ -21,6 +21,10 @@ This patch updates the WebFlux adapter's dependencies and retains the Java 17
 target and public APIs. The APIs may still change in future minor releases.
 See the [release notes](docs/RELEASE_NOTES.md) for upgrade guidance.
 
+Building from source? The [0.12.0 candidate](docs/RELEASE_NOTES.md#0120)
+requires Spring Framework 7.1 or later for the WebFlux adapter. Core alone
+still requires only the JDK.
+
 ## Positioning
 
 `mcp-gateway-core` is an embeddable Java governance contract library for MCP

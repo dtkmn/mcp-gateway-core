@@ -15,6 +15,10 @@ The main examples below target the published `0.11.1` public-preview release.
 Feature sections identify additions introduced in `0.11.0` and describe the
 equivalent older APIs where useful.
 
+Building the [unpublished 0.12.0 candidate](https://danieltse.org/mcp-gateway-core/maintainers/release-notes/#0120)
+from source? Its WebFlux adapter requires Spring Framework 7.1 or later.
+Check the application's resolved Spring Core version before upgrading.
+
 Use core only when you have a non-Spring runtime, a custom transport, Quarkus,
 Micronaut, servlet MVC, or another framework:
 

@@ -9,7 +9,7 @@ group = providers.gradleProperty('gatewayCoreGroup')
 version = providers.gradleProperty('gatewayCoreVersion').get()
 
 def springWebFluxArtifactId = 'mcp-gateway-spring-webflux'
-def springFrameworkVersion = providers.gradleProperty('springFrameworkVersion').orElse('7.1.1').get()
+def springFrameworkVersion = providers.gradleProperty('springFrameworkVersion').get()
 def springSecurityVersion = providers.gradleProperty('springSecurityVersion').orElse('7.2.1').get()
 def jacksonDatabindVersion = providers.gradleProperty('jacksonDatabindVersion').orElse('3.3.1').get()
 def reactorVersion = providers.gradleProperty('reactorVersion').orElse('3.9.0').get()

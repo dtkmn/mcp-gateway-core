@@ -1,4 +1,51 @@
 # Release Notes
+
+## 0.12.0
+
+**Unpublished candidate.** Both libraries remain in public preview. Use
+`0.11.1` for Maven Central installations until both `0.12.0` artifacts are
+available.
+
+**The WebFlux adapter now requires Spring Framework 7.1 or later.** The
+adapter uses [`DataBuffers.release`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/core/io/buffer/DataBuffers.html)
+when reading request bodies. An application that forces `spring-core` to
+`7.0.x` can compile successfully and then fail when the filter reads a
+request because that version lacks `DataBuffers`.
+
+### What changes for consumers
+
+- **Core only.** `mcp-gateway-core` still requires only the JDK. No Spring
+  upgrade is needed for a core-only application.
+- **WebFlux.** The adapter's Maven dependencies change as shown below.
+  Your application still controls any Spring Boot, Spring AI and MCP Java
+  SDK dependencies. The adapter does not bring them in at runtime.
+
+Both libraries retain their Java 17 target and the public APIs from
+`0.11.1`. No changes to tool registration, authorization callbacks or
+audit event handling are required.
+
+| Adapter dependency | 0.11.1 | 0.12.0 candidate |
+| --- | --- | --- |
+| `io.github.dtkmn:mcp-gateway-core` | `0.11.1` | `0.12.0` |
+| `org.springframework:spring-webflux` | `7.0.10` | `7.1.1` |
+| `org.springframework.security:spring-security-core` | `7.1.2` | `7.2.1` |
+| `tools.jackson.core:jackson-databind` | `3.2.4` | `3.3.1` |
+
+### Upgrading from 0.11.1
+
+1. If your WebFlux application must stay on Spring Framework 7.0.x, keep
+   the `0.11.1` adapter. Otherwise, once `0.12.0` is published, update the
+   Gateway artifact you use. If you declare both libraries directly, select
+   the same version for both.
+2. For WebFlux, check the **resolved runtime classpath**, especially if your
+   application imports a bill of materials (BOM). Keep Spring Core and
+   WebFlux on the same Framework line and review Spring Security and Jackson
+   overrides. In a Gradle application, run
+   `./gradlew dependencyInsight --dependency org.springframework:spring-core --configuration runtimeClasspath`.
+3. Exercise an allowed request and a rejected request through your application's
+   WebFlux filter. Check that the allowed body reaches the handler once and
+   an oversized request returns HTTP 413 before dispatch when governance is active.
+
 <a id="0111-public-preview-unpublished-candidate"></a>
 <a id="0111-public-preview"></a>
 
