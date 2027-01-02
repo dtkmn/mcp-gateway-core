@@ -245,7 +245,7 @@ class McpGatewayAuditObserversTest {
 
     @ParameterizedTest
     @EnumSource(value = FilterCase.class, names = {
-            "ALLOW", "DENY", "PROTECTION", "INVALID_BODY", "UNKNOWN_TOOL", "INVALID_CONTEXT", "INACTIVE"
+            "ALLOW", "DENY", "PROTECTION", "INVALID_BODY", "OVERSIZED_BODY", "UNKNOWN_TOOL", "INVALID_CONTEXT", "INACTIVE"
     })
     void omittingTheBridgeDoesNotPublishOrChangeFilterResults(FilterCase scenario) {
         Harness harness = new Harness(scenario, false, false, null);

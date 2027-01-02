@@ -3,8 +3,14 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="$(awk -F= '/^gatewayCoreVersion=/ { print $2; exit }' "${ROOT_DIR}/gradle.properties")"
-SPRING_FRAMEWORK_VERSION="$(awk -F= '/^springFrameworkVersion=/ { print $2; exit }' "${ROOT_DIR}/gradle.properties")"
-SPRING_FRAMEWORK_VERSION="${SPRING_FRAMEWORK_VERSION:-7.1.0}"
+SPRING_FRAMEWORK_VERSION="$(awk '
+  sub(/^[[:space:]]*springFrameworkVersion[[:space:]]*=[[:space:]]*/, "") {
+    sub(/[[:space:]]+$/, "")
+    version = $0
+    count++
+  }
+  END { if (count == 1) print version }
+' "${ROOT_DIR}/gradle.properties")"
 STAGING_REPOSITORY="${GATEWAY_CORE_STAGING_REPOSITORY:-${ROOT_DIR}/build/staging-repository}"
 
 fail() {
@@ -14,6 +20,10 @@ fail() {
 
 if [[ -z "${VERSION}" ]]; then
   fail "gatewayCoreVersion is missing from gradle.properties."
+fi
+
+if [[ ! "${SPRING_FRAMEWORK_VERSION}" =~ ^[0-9][[:alnum:]._-]*$ ]]; then
+  fail "Set springFrameworkVersion once in gradle.properties to the adapter's Spring Framework version."
 fi
 
 if [[ -n "${JAVA_HOME:-}" ]]; then

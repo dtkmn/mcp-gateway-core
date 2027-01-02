@@ -1,5 +1,6 @@
 package mcp.gateway.spring.webflux;
 
+import io.netty.buffer.PooledByteBufAllocator;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.time.Instant;
@@ -15,10 +16,15 @@ import mcp.gateway.core.context.GatewayToolExecutionContext;
 import mcp.gateway.core.governance.GatewayToolAuthorizationPolicy;
 import mcp.gateway.core.protection.McpAbuseProtectionDecision;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.buffer.DefaultDataBufferFactory;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.core.io.buffer.DataBufferLimitException;
 import org.springframework.core.io.buffer.DataBufferUtils;
 import org.springframework.core.io.buffer.DataBuffers;
+import org.springframework.core.io.buffer.DefaultDataBufferFactory;
+import org.springframework.core.io.buffer.NettyDataBuffer;
+import org.springframework.core.io.buffer.NettyDataBufferFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -40,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -47,6 +54,8 @@ class McpGatewayWebFluxGovernanceFilterTest {
     private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
     private static final McpGatewayWebFluxProperties PROPERTIES =
             new McpGatewayWebFluxProperties("/mcp", 4096, 10);
+    private static final int BODY_LIMIT = 1024;
+    private static final int CHUNKED = -1;
 
     @Test
     void builderRejectsMissingRequiredAndExplicitNullConfiguration() {
@@ -367,13 +376,14 @@ class McpGatewayWebFluxGovernanceFilterTest {
         }
     }
 
-    @Test
-    void allowsRequestAndPreservesBodyAfterOneGovernancePass() {
+    @ParameterizedTest(name = "exact limit, content length={0}")
+    @ValueSource(ints = {BODY_LIMIT, CHUNKED})
+    void allowsRequestAtBodyLimitAndPreservesBodyAfterOneGovernancePass(int contentLength) {
         List<McpAuthorizationObservation> observations = new ArrayList<>();
         AtomicReference<String> downstreamBody = new AtomicReference<>();
         McpGatewayWebFluxGovernanceFilter filter = new McpGatewayWebFluxGovernanceFilter(
                 JSON_MAPPER,
-                PROPERTIES,
+                new McpGatewayWebFluxProperties("/mcp", BODY_LIMIT, 10),
                 authorization(McpGatewayAuthorizationMode.ENFORCE, authAllowed()),
                 protection(McpAbuseProtectionDecision.allow("demo_tool", "demo-client", "demo-workspace")),
                 contextResolver(),
@@ -382,13 +392,22 @@ class McpGatewayWebFluxGovernanceFilterTest {
                 McpProtectionRejectionObserver.noop(),
                 McpGatewayCorrelationIdResolver.defaultResolver()
         );
-        String body = toolCallBody();
+        String call = toolCallBody();
+        String body = call + " ".repeat(BODY_LIMIT - call.getBytes(StandardCharsets.UTF_8).length);
+        List<NettyDataBuffer> chunks = new ArrayList<>();
+        ServerWebExchange exchange = bodyExchange(contentLength, pooledChunks(body, chunks),
+                Mono.just(authentication("demo-client", "SCOPE_demo:run")));
 
-        StepVerifier.create(filter.filter(exchange(body, authentication("demo-client", "SCOPE_demo:run")),
-                        captureBodyChain(downstreamBody)))
-                .verifyComplete();
+        StepVerifier.create(filter.filter(exchange, downstream -> {
+            HttpHeaders headers = downstream.getRequest().getHeaders();
+            assertEquals(BODY_LIMIT, headers.getContentLength());
+            assertFalse(headers.containsHeader(HttpHeaders.TRANSFER_ENCODING));
+            assertEquals("corr-1", headers.getFirst("X-Correlation-Id"));
+            return captureBodyChain(downstreamBody).filter(downstream);
+        })).verifyComplete();
 
         assertEquals(body, downstreamBody.get());
+        assertReleased(chunks);
         assertEquals(1, observations.size());
         assertEquals("allowed", observations.get(0).outcome());
         assertEquals("scope_granted", observations.get(0).reason());
@@ -1185,7 +1204,7 @@ class McpGatewayWebFluxGovernanceFilterTest {
     void invalidAndOversizedBodiesPassThroughExactlyWhenGovernanceIsInactive() {
         McpGatewayWebFluxGovernanceFilter filter = new McpGatewayWebFluxGovernanceFilter(
                 JSON_MAPPER,
-                new McpGatewayWebFluxProperties("/mcp", 1024, 10),
+                new McpGatewayWebFluxProperties("/mcp", BODY_LIMIT, 10),
                 authorization(McpGatewayAuthorizationMode.DISABLED, authDenied()),
                 null,
                 (authentication, exchange, invocation) -> {
@@ -1199,33 +1218,37 @@ class McpGatewayWebFluxGovernanceFilterTest {
         assertPassesBodyThroughExactly(filter, "{\"jsonrpc\":\"2.0\",\"method\":\"tools/list\"} garbage");
         assertPassesBodyThroughExactly(filter, toolCallBody());
 
-        AtomicReference<String> oversizedDownstreamBody = new AtomicReference<>();
         String body = "x".repeat(2048);
-        ServerWebExchange oversizedExchange = exchangeWithContentLength(
-                body,
-                "4096",
-                authentication("demo-client", "SCOPE_demo:run")
-        );
-        StepVerifier.create(filter.filter(oversizedExchange, captureBodyChain(oversizedDownstreamBody)))
-                .verifyComplete();
-
-        assertEquals(body, oversizedDownstreamBody.get());
-        assertEquals(null, oversizedExchange.getResponse().getStatusCode());
+        // Inactive governance must leave even an inconsistent declared length untouched.
+        for (int contentLength : new int[]{4096, CHUNKED}) {
+            List<NettyDataBuffer> chunks = new ArrayList<>();
+            ServerWebExchange oversized = bodyExchange(contentLength, pooledChunks(body, chunks),
+                    Mono.just(authentication("demo-client", "SCOPE_demo:run")));
+            AtomicReference<String> received = new AtomicReference<>();
+            StepVerifier.create(filter.filter(oversized, downstream -> {
+                assertEquals(oversized.getRequest().getHeaders(), downstream.getRequest().getHeaders());
+                return captureBodyChain(received).filter(downstream);
+            })).verifyComplete();
+            assertEquals(body, received.get());
+            assertReleased(chunks);
+            assertNull(oversized.getResponse().getStatusCode());
+        }
     }
 
-    @Test
-    void rejectsOversizedBodyBeforeGovernanceRuns() throws Exception {
+    @ParameterizedTest(name = "one byte over limit, content length={0}")
+    @ValueSource(ints = {BODY_LIMIT + 1, BODY_LIMIT, CHUNKED})
+    void rejectsOversizedBodyBeforeGovernanceRuns(int contentLength) throws Exception {
         AtomicBoolean authorizationCalled = new AtomicBoolean(false);
         AtomicBoolean protectionCalled = new AtomicBoolean(false);
         AtomicBoolean contextResolved = new AtomicBoolean(false);
         AtomicBoolean scopesExtracted = new AtomicBoolean(false);
         AtomicBoolean downstreamCalled = new AtomicBoolean(false);
-        AtomicReference<String> observedReason = new AtomicReference<>();
+        List<String> observedReasons = new ArrayList<>();
         AtomicReference<String> observedRequestId = new AtomicReference<>();
         AtomicReference<String> observedCorrelationId = new AtomicReference<>();
         McpGatewayWebFluxGovernanceFilter filter = new McpGatewayWebFluxGovernanceFilter(
                 JSON_MAPPER,
-                new McpGatewayWebFluxProperties("/mcp", 1024, 10),
+                new McpGatewayWebFluxProperties("/mcp", BODY_LIMIT, 10),
                 new McpGatewayAuthorizationEvaluator() {
                     @Override
                     public McpGatewayAuthorizationMode mode() {
@@ -1263,19 +1286,18 @@ class McpGatewayWebFluxGovernanceFilterTest {
                 McpProtectionRejectionObserver.noop(),
                 McpGatewayCorrelationIdResolver.defaultResolver(),
                 (reason, requestId, correlationId) -> {
-                    observedReason.set(reason);
+                    observedReasons.add(reason);
                     observedRequestId.set(requestId);
                     observedCorrelationId.set(correlationId);
                 }
         );
-        ServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.post("/mcp")
-                        .header("X-Correlation-Id", "corr-1")
-                        .header(HttpHeaders.CONTENT_LENGTH, "4096")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body(toolCallBody()))
-                .mutate()
-                .principal(Mono.just(authentication("demo-client", "SCOPE_demo:run")))
-                .build();
+        List<NettyDataBuffer> chunks = new ArrayList<>();
+        AtomicInteger bodySubscriptions = new AtomicInteger();
+        Flux<NettyDataBuffer> body = pooledChunks("x".repeat(BODY_LIMIT + 1), chunks)
+                .concatWith(Mono.error(new AssertionError("must stop reading on the overflowing chunk")))
+                .doOnSubscribe(subscription -> bodySubscriptions.incrementAndGet());
+        ServerWebExchange exchange = bodyExchange(contentLength, body,
+                Mono.error(new AssertionError("oversized requests must not resolve a principal")));
 
         StepVerifier.create(filter.filter(exchange, markCalledChain(downstreamCalled)))
                 .verifyComplete();
@@ -1285,73 +1307,17 @@ class McpGatewayWebFluxGovernanceFilterTest {
         assertFalse(contextResolved.get());
         assertFalse(scopesExtracted.get());
         assertFalse(downstreamCalled.get());
-        assertEquals("request_body_too_large", observedReason.get());
+        if (contentLength > BODY_LIMIT) {
+            assertEquals(0, bodySubscriptions.get());
+            assertTrue(chunks.isEmpty());
+        } else {
+            assertEquals(1, bodySubscriptions.get());
+            assertReleased(chunks);
+        }
+        assertEquals(List.of("request_body_too_large"), observedReasons);
         assertEquals(exchange.getRequest().getId(), observedRequestId.get());
         assertEquals("corr-1", observedCorrelationId.get());
-        assertPayloadTooLargeResponse(exchange, 1024, "corr-1");
-    }
-
-    @Test
-    void rejectsStreamingBodyThatExceedsReadLimitBeforeGovernanceRuns() throws Exception {
-        AtomicBoolean authorizationCalled = new AtomicBoolean(false);
-        AtomicBoolean protectionCalled = new AtomicBoolean(false);
-        AtomicBoolean contextResolved = new AtomicBoolean(false);
-        AtomicBoolean scopesExtracted = new AtomicBoolean(false);
-        AtomicBoolean downstreamCalled = new AtomicBoolean(false);
-        McpGatewayWebFluxGovernanceFilter filter = new McpGatewayWebFluxGovernanceFilter(
-                JSON_MAPPER,
-                new McpGatewayWebFluxProperties("/mcp", 1024, 10),
-                new McpGatewayAuthorizationEvaluator() {
-                    @Override
-                    public McpGatewayAuthorizationMode mode() {
-                        return McpGatewayAuthorizationMode.ENFORCE;
-                    }
-
-                    @Override
-                    public ToolAuthorizationDecision authorize(Collection<String> grantedScopes,
-                                                               GatewayToolExecutionContext context) {
-                        authorizationCalled.set(true);
-                        return authAllowed();
-                    }
-                },
-                new McpGatewayAbuseProtectionEvaluator() {
-                    @Override
-                    public boolean enabled() {
-                        return true;
-                    }
-
-                    @Override
-                    public McpAbuseProtectionDecision evaluate(GatewayToolExecutionContext context) {
-                        protectionCalled.set(true);
-                        return McpAbuseProtectionDecision.allow("demo_tool", "demo-client", "demo-workspace");
-                    }
-                },
-                (authentication, exchange, invocation) -> {
-                    contextResolved.set(true);
-                    return contextResolver().resolve(authentication, exchange, invocation);
-                },
-                authentication -> {
-                    scopesExtracted.set(true);
-                    return List.of("demo:run");
-                },
-                McpAuthorizationObserver.noop(),
-                McpProtectionRejectionObserver.noop(),
-                McpGatewayCorrelationIdResolver.defaultResolver()
-        );
-        ServerWebExchange exchange = streamingExchangeWithoutContentLength(
-                "x".repeat(2048),
-                authentication("demo-client", "SCOPE_demo:run")
-        );
-
-        StepVerifier.create(filter.filter(exchange, markCalledChain(downstreamCalled)))
-                .verifyComplete();
-
-        assertFalse(authorizationCalled.get());
-        assertFalse(protectionCalled.get());
-        assertFalse(contextResolved.get());
-        assertFalse(scopesExtracted.get());
-        assertFalse(downstreamCalled.get());
-        assertPayloadTooLargeResponse(exchange, 1024, "corr-1");
+        assertPayloadTooLargeResponse(exchange, BODY_LIMIT, "corr-1");
     }
 
     private static McpGatewayAuthorizationEvaluator authorization(McpGatewayAuthorizationMode mode,
@@ -1543,17 +1509,20 @@ class McpGatewayWebFluxGovernanceFilterTest {
                 .build();
     }
 
-    private static ServerWebExchange exchangeWithContentLength(String body,
-                                                              String contentLength,
-                                                              Authentication authentication) {
-        return MockServerWebExchange.from(MockServerHttpRequest.post("/mcp")
-                        .header("X-Correlation-Id", "corr-1")
-                        .header(HttpHeaders.CONTENT_LENGTH, contentLength)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body(body))
-                .mutate()
-                .principal(Mono.just(authentication))
-                .build();
+    private static ServerWebExchange bodyExchange(int contentLength, Flux<? extends DataBuffer> body,
+                                                  Mono<Principal> principal) {
+        MockServerHttpRequest.BodyBuilder request = MockServerHttpRequest.post("/mcp")
+                .header("X-Correlation-Id", "corr-1")
+                .contentType(MediaType.APPLICATION_JSON);
+        if (contentLength == CHUNKED) {
+            request.header(HttpHeaders.TRANSFER_ENCODING, "chunked");
+        } else {
+            request.contentLength(contentLength);
+        }
+        ServerWebExchange exchange = MockServerWebExchange.from(request.body(body))
+                .mutate().principal(principal).build();
+        assertEquals(contentLength, exchange.getRequest().getHeaders().getContentLength());
+        return exchange;
     }
 
     private static ServerWebExchange exchangeWithoutPrincipal(String body) {
@@ -1563,22 +1532,20 @@ class McpGatewayWebFluxGovernanceFilterTest {
                 .body(body));
     }
 
-    private static ServerWebExchange streamingExchangeWithoutContentLength(String body, Authentication authentication) {
-        DefaultDataBufferFactory bufferFactory = new DefaultDataBufferFactory();
+    private static Flux<NettyDataBuffer> pooledChunks(String body, List<NettyDataBuffer> chunks) {
+        NettyDataBufferFactory buffers = new NettyDataBufferFactory(PooledByteBufAllocator.DEFAULT);
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-        int splitAt = 12;
-        byte[] firstChunk = Arrays.copyOfRange(bytes, 0, splitAt);
-        byte[] secondChunk = Arrays.copyOfRange(bytes, splitAt, bytes.length);
-        return MockServerWebExchange.from(MockServerHttpRequest.post("/mcp")
-                        .header("X-Correlation-Id", "corr-1")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body(Flux.just(
-                                bufferFactory.wrap(firstChunk),
-                                bufferFactory.wrap(secondChunk)
-                        )))
-                .mutate()
-                .principal(Mono.just(authentication))
-                .build();
+        // Allocate only on demand. The last byte is the one that can cross the limit.
+        return Flux.just(Arrays.copyOf(bytes, bytes.length - 1), new byte[]{bytes[bytes.length - 1]})
+                .map(part -> buffers.allocateBuffer(part.length).write(part))
+                .doOnNext(chunks::add);
+    }
+
+    private static void assertReleased(List<NettyDataBuffer> chunks) {
+        assertEquals(2, chunks.size());
+        for (NettyDataBuffer chunk : chunks) {
+            assertEquals(0, chunk.getNativeBuffer().refCnt());
+        }
     }
 
     private static Authentication authentication(String name, String authority) {
