@@ -62,8 +62,8 @@ assertContains(
 
 const latestPublishedVersion = extract(
   indexHtml,
-  /latest published preview(?: release| line) is <code[^>]*>([^<]+)<\/code>/,
-  'home latest published preview release',
+  /latest published release is <code[^>]*>([^<]+)<\/code>/,
+  'home latest published release',
 );
 const coordinateVersions = [
   ...new Set(

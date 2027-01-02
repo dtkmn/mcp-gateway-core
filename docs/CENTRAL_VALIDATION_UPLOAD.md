@@ -1,7 +1,7 @@
 # Central Validation Upload
 
-This runbook prepares and optionally uploads the public-preview MCP Gateway
-artifacts to Sonatype Central as one `USER_MANAGED` deployment:
+The validation workflow prepares both MCP Gateway libraries and can upload
+them to Sonatype Central in a single `USER_MANAGED` deployment.
 
 - `io.github.dtkmn:mcp-gateway-core`
 - `io.github.dtkmn:mcp-gateway-spring-webflux`

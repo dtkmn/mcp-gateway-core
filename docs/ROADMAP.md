@@ -3,14 +3,14 @@
 This roadmap is intentionally conservative. `mcp-gateway-core` should become a
 trustworthy MCP governance library before it tries to become anything larger.
 
-## Current Stage: Public Preview
+<a id="current-stage-public-preview"></a>
 
-The current artifact is usable by early consumers, but it is not a stable API
-promise yet.
+## Current priorities
 
-Current focus:
+Both libraries are available on Maven Central. Future minor releases may
+introduce breaking changes.
 
-- operate and consume the published `0.12.0` public-preview release and gather
+- operate and consume the published `0.12.0` release and gather
   evidence from its authorization, active-catalog, audit, metadata, and rate-limit
   APIs;
 - keep the core artifact JDK-only and framework support in separate adapter

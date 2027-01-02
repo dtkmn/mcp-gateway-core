@@ -16,8 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
  * response envelopes and malformed or unsupported bodies. JSON-RPC responses do
  * not represent invocations, so the public parsing contract returns
  * {@link McpToolInvocation#unknown()} for them. It does not require or validate
- * the JSON-RPC {@code jsonrpc} version field for the current public-preview
- * contract.
+ * the JSON-RPC {@code jsonrpc} version field.
  */
 public final class McpJsonRpcToolInvocationParser {
     private final JsonMapper jsonMapper;

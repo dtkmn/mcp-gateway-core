@@ -21,8 +21,8 @@ only Java 17 or later. The optional **WebFlux adapter now requires Spring
 Framework 7.1 or later**. If your application manages Spring versions, check
 the resolved `spring-core` version before upgrading.
 
-Both libraries retain the public APIs from `0.11.1`. They remain in public
-preview, so future minor releases may change those APIs.
+Both libraries retain the public APIs from `0.11.1`. Future minor releases
+may introduce breaking changes.
 See the [0.12.0 upgrade notes](docs/RELEASE_NOTES.md#0120).
 
 ## Positioning
@@ -312,7 +312,7 @@ The repository uses GitHub-native security automation first:
   environment secrets.
 
 The Snyk workflow is external dependency scanning. It does not publish,
-promote, or change the manual public-preview release path.
+promote, or change the manual release process.
 
 ## Documentation Site
 

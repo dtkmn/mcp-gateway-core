@@ -1,6 +1,6 @@
 # Module Map
 
-This repository publishes two public-preview Java artifacts:
+This repository publishes two Java artifacts on Maven Central.
 
 | Artifact | Package root | Purpose |
 | --- | --- | --- |

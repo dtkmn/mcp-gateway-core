@@ -14,7 +14,7 @@ hero:
       variant: secondary
 ---
 
-`mcp-gateway-core` is a public-preview Java contract library for MCP
+`mcp-gateway-core` is a Java contract library for MCP
 tool-governance runtimes. It provides shared vocabulary and deterministic
 helpers for tool identity, authorization, policy decisions, audit events, abuse
 protection, correlation IDs, URL scoping, and rate limiting.
@@ -27,7 +27,7 @@ scanner integration, UI, or service mesh.
 contracts for Java MCP tool runtimes. It is not an MCP server SDK, Spring Boot
 starter, OAuth provider, policy language, plugin system, proxy, or data plane.
 
-The latest published preview release is `0.12.0`. Core requires only Java 17
+The latest published release is `0.12.0`. Core requires only Java 17
 or later. The **WebFlux adapter now requires Spring Framework 7.1 or later**.
 If your application manages Spring versions, check the resolved `spring-core`
 version against the [0.12.0 upgrade notes](maintainers/release-notes/#0120).

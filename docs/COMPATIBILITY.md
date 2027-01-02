@@ -1,7 +1,7 @@
 # MCP Gateway Core Compatibility Policy
 
-This policy defines what the public-preview API currently promises and what it
-does not promise.
+This policy describes the public Java APIs and how they may change between
+releases.
 
 ## Public Surface
 
@@ -31,7 +31,7 @@ io.github.dtkmn:mcp-gateway-spring-webflux
 
 ## In Scope
 
-Public-preview consumers may depend on:
+The public API covers the following types and interfaces.
 
 - MCP tool invocation value types;
 - MCP tool identity, surface, and capability registry value types;
@@ -63,9 +63,9 @@ This artifact does not promise:
 
 ## Compatibility Rule
 
-During public preview, changes should stay source-compatible when reasonable,
-but correctness and clean boundaries win over compatibility. Any breaking change
-must be deliberate, reviewed, and described in release notes.
+We aim to preserve source compatibility where practical. Future minor releases
+may introduce breaking changes to correct behavior or maintain module boundaries.
+Each breaking change requires review and an explanation in the release notes.
 
 The published `0.10.0` release adds the public core
 `TokenBucketRateLimiter.attempt(String, Policy)` method and `Attempt` result
@@ -153,7 +153,7 @@ remain available.
 
 These changes are available in `0.11.0`, and are absent from `0.10.0`.
 Both published artifacts passed clean Java 17 consumer checks against Maven
-Central. The public-preview compatibility limits above continue to apply.
+Central. The compatibility limits above continue to apply.
 
 For `0.9.0`, the WebFlux adapter adds the fluent
 `McpGatewayWebFluxGovernanceFilter` builder. Existing public constructors,

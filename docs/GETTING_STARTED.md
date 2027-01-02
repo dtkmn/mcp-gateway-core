@@ -11,7 +11,7 @@ own transport adapter.
 
 ## Choose The Artifact
 
-The main examples below target the published `0.12.0` public-preview release.
+The main examples below target the published `0.12.0` release.
 Both libraries are available on Maven Central and require Java 17 or later.
 Feature sections identify additions introduced in `0.11.0` and describe the
 equivalent older APIs where useful.

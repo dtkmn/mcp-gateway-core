@@ -7,7 +7,7 @@ usage() {
   cat <<'EOF'
 Usage: ./bin/gateway-public-preview-central-validation-upload.sh [options]
 
-Guarded path for uploading the MCP Gateway public-preview bundle to Central for
+Guarded path for uploading the MCP Gateway bundle to Central for
 USER_MANAGED validation. The bundle contains mcp-gateway-core and
 mcp-gateway-spring-webflux. Default mode creates and verifies the release-signed
 bundle but does not upload.
@@ -36,7 +36,7 @@ EOF
 }
 
 fail() {
-  echo "MCP Gateway public-preview Central validation upload failed: $*" >&2
+  echo "MCP Gateway Central validation upload failed: $*" >&2
   exit 1
 }
 
@@ -301,18 +301,18 @@ copy_publication_for_release_signing() {
     local target_artifact_dir="$release_root/io/github/dtkmn/$artifact_id/$version"
 
     [ -d "$source_artifact_dir" ] \
-      || fail "staged public-preview publication is missing for ${artifact_id}:${version}"
+      || fail "staged publication is missing for ${artifact_id}:${version}"
 
     mkdir -p "$target_artifact_dir"
 
     while IFS= read -r artifact; do
       [ -f "$source_artifact_dir/$artifact" ] \
-        || fail "staged public-preview publication is missing artifact: $artifact"
+        || fail "staged publication is missing artifact: $artifact"
       cp "$source_artifact_dir/$artifact" "$target_artifact_dir/$artifact"
 
       for checksum in md5 sha1 sha256 sha512; do
         [ -f "$source_artifact_dir/$artifact.$checksum" ] \
-          || fail "staged public-preview publication is missing checksum: $artifact.$checksum"
+          || fail "staged publication is missing checksum: $artifact.$checksum"
         cp "$source_artifact_dir/$artifact.$checksum" "$target_artifact_dir/$artifact.$checksum"
       done
     done < <(required_artifacts "$artifact_id" "$version")
@@ -613,7 +613,7 @@ if [ "$execute_upload" = "true" ]; then
   upload_user_managed_deployment "$deployment_name" "$bundle" "$work_root"
   deployment_id="$(cat "$work_root/deployment-id.txt")"
   cat <<EOF
-MCP Gateway public-preview Central validation upload submitted.
+MCP Gateway Central validation upload submitted.
 - Deployment name: ${deployment_name}
 - Components:
   - io.github.dtkmn:mcp-gateway-core:${version}
@@ -626,7 +626,7 @@ MCP Gateway public-preview Central validation upload submitted.
 EOF
 else
   cat <<EOF
-MCP Gateway public-preview Central validation upload dry run passed.
+MCP Gateway Central validation upload dry run passed.
 - Deployment name: ${deployment_name}
 - Components:
   - io.github.dtkmn:mcp-gateway-core:${version}
