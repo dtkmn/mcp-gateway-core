@@ -27,20 +27,16 @@ scanner integration, UI, or service mesh.
 contracts for Java MCP tool runtimes. It is not an MCP server SDK, Spring Boot
 starter, OAuth provider, policy language, plugin system, proxy, or data plane.
 
-The latest published preview release is `0.11.1`. It updates Spring WebFlux,
-Spring Security Core, and Jackson Databind in the optional adapter. Both
-libraries retain Java 17 support and their existing public APIs. Core remains
-JDK-only.
-
-If you build from source, check the [0.12.0 candidate upgrade notes](maintainers/release-notes/#0120)
-before using the WebFlux adapter with a host that manages Spring versions.
+The latest published preview release is `0.12.0`. Core requires only Java 17
+or later. The **WebFlux adapter now requires Spring Framework 7.1 or later**.
+If your application manages Spring versions, check the resolved `spring-core`
+version against the [0.12.0 upgrade notes](maintainers/release-notes/#0120).
 
 The adapter checks tool availability before permissions when the host supplies
 its active-tool registry. The core's combined rate-limit decision and retry-delay
 result, `TokenBucketRateLimiter.attempt`, is available since `0.10.0`.
 Version `0.11.0` introduced active-catalog selection, opt-in strict authorization,
-metadata snapshots, adapter diagnostics, and an audit-observer bridge. See the
-[release notes](maintainers/release-notes/) for upgrade guidance.
+metadata snapshots, adapter diagnostics, and an audit-observer bridge.
 
 ## Choose Your Path
 
@@ -56,11 +52,11 @@ metadata snapshots, adapter diagnostics, and an audit-observer bridge. See the
 
 ## Coordinates
 
-These are the current `0.11.1` public-preview coordinates.
+Use the same version for both artifacts if you declare them together.
 
 ```groovy
-implementation "io.github.dtkmn:mcp-gateway-core:0.11.1"
-implementation "io.github.dtkmn:mcp-gateway-spring-webflux:0.11.1" // optional
+implementation "io.github.dtkmn:mcp-gateway-core:0.12.0"
+implementation "io.github.dtkmn:mcp-gateway-spring-webflux:0.12.0" // optional
 ```
 
 ## Boundary
